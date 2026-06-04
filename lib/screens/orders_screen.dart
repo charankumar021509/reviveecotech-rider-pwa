@@ -621,32 +621,24 @@ class OrdersScreen extends StatelessWidget {
                         Expanded(
                           child:
                               GestureDetector(
-                            onTap:
-                                () async {
-                              await FirebaseFirestore
-                                  .instance
-                                  .collection(
-                                      'pickups')
-                                  .doc(
-                                      order.id)
-                                  .update({
-                                'declinedBy':
-                                    FieldValue
-                                        .arrayUnion([
-                                  currentUser!
-                                      .uid
-                                ]),
-                              });
+                           onTap: () async {
+                             await FirebaseFirestore.instance
+                                 .collection('pickups')
+                                 .doc(order.id)
+                                 .update({
+                               'declinedBy': FieldValue.arrayUnion([
+                                 currentUser!.uid
+                               ]),
+                               'status': 'declined',
+                               'declinedAt': FieldValue.serverTimestamp(),
+                             });
 
-                              ScaffoldMessenger.of(
-                                      context)
-                                  .showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                      "Order Declined"),
-                                ),
-                              );
-                            },
+                             ScaffoldMessenger.of(context).showSnackBar(
+                               const SnackBar(
+                                 content: Text("Order Declined"),
+                               ),
+                             );
+                           },
                             child:
                                 Container(
                               padding:
