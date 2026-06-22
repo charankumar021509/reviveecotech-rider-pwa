@@ -12,6 +12,7 @@ import 'order_details_screen.dart';
 import 'theme_controller.dart';
 import '../localization/app_localizations.dart';
 import '../services/notification_service.dart';
+import '../widgets/responsive_layout.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -248,7 +249,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                   opacity: _fadeAnim,
                   child: SlideTransition(
                     position: _slideAnim,
-                    child: SingleChildScrollView(
+                    child: ResponsiveLayout(
+                      child: SingleChildScrollView(
                   physics: const BouncingScrollPhysics(),
                   padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
                   child: Column(
@@ -274,6 +276,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                       const SizedBox(height: 30),
                     ],
                   ),
+                ),
                 ),
                   ),
                 ),

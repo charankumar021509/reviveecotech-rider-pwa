@@ -545,9 +545,34 @@ class _EstimateScreenState
 
                     const SizedBox(height: 24),
 
-                    _buildSendButton(isDark),
+                    FutureBuilder<DocumentSnapshot>(
+  future: FirebaseFirestore.instance
+      .collection('pickups')
+      .doc(widget.orderId)
+      .get(),
+  builder: (context, snapshot) {
 
-                    const SizedBox(height: 24),
+    if (!snapshot.hasData) {
+      return _buildSendButton(isDark);
+    }
+
+    final data =
+        snapshot.data!.data()
+            as Map<String, dynamic>?;
+
+    if (data == null) {
+      return _buildSendButton(isDark);
+    }
+
+    if (data['status'] == 'Declined') {
+      return const SizedBox.shrink();
+    }
+
+    return _buildSendButton(isDark);
+  },
+),
+
+const SizedBox(height: 24),
                     FutureBuilder<DocumentSnapshot>(
 
                       future: FirebaseFirestore.instance

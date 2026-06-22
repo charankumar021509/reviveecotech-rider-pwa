@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart'; // import required for kIsWeb
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
@@ -42,11 +43,18 @@ void main() async {
       .requestPermission();
 
   /// ================= GET TOKEN =================
-
-  final token =
-      await FirebaseMessaging
-          .instance
-          .getToken();
+  
+  String? token;
+  try {
+    if (kIsWeb) {
+      token = await FirebaseMessaging.instance.getToken(
+          vapidKey: 'YOUR_WEB_VAPID_KEY_HERE'); // Web usually needs a VAPID key
+    } else {
+      token = await FirebaseMessaging.instance.getToken();
+    }
+  } catch (e) {
+    print("FCM Token Error (ignoring for web compat): $e");
+  }
 
   print("FCM TOKEN: $token");
 
@@ -127,6 +135,10 @@ class MyApp extends StatelessWidget {
 
             GlobalCupertinoLocalizations.delegate,
           ],
+
+          builder: (context, child) {
+            return child!;
+          },
 
           home: const SplashScreen(),
         );

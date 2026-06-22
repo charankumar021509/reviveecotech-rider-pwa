@@ -36,6 +36,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   Future<void> _loadUserData() async {
     try {
       final user = FirebaseAuth.instance.currentUser;
+      print('Logged In UID: ${user?.uid}');
+print('Logged In Email: ${user?.email}');
       if (user != null) {
         final doc = await FirebaseFirestore.instance.collection('agents').doc(user.uid).get();
         if (doc.exists) {
@@ -167,28 +169,50 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   }
 
   Future<void> _saveChanges() async {
-    try {
-      final user = FirebaseAuth.instance.currentUser;
-      if (user != null) {
-        await FirebaseFirestore.instance.collection('agents').doc(user.uid).update({
-          'name': _firstNameController.text.trim(),
-          'email': _emailController.text.trim(),
-          'phone': _phoneController.text.trim(),
-          'address': _addressController.text.trim(),
-        });
-        
-        if (!mounted) return;
-        Navigator.pop(context, {
-          'fname': _firstNameController.text.trim(),
-          'lname': _lastNameController.text.trim(),
-          'email': _emailController.text.trim(),
-          'image': _profileImage?.path,
-        });
-      }
-    } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+  try {
+    final user = FirebaseAuth.instance.currentUser;
+
+    if (user == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('User not logged in')),
+      );
+      return;
     }
+
+    print('Current UID: ${user.uid}');
+    print('Current Email: ${user.email}');
+
+    await FirebaseFirestore.instance
+        .collection('agents')
+        .doc(user.uid)
+        .set({
+      'uid': user.uid,
+      'name': _firstNameController.text.trim(),
+      'email': _emailController.text.trim(),
+      'phone': _phoneController.text.trim(),
+      'address': _addressController.text.trim(),
+    }, SetOptions(merge: true));
+
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Profile updated successfully')),
+    );
+
+    Navigator.pop(context, {
+      'fname': _firstNameController.text.trim(),
+      'lname': _firstNameController.text.trim(),
+      'email': _emailController.text.trim(),
+      'image': _profileImage?.path,
+    });
+  } catch (e) {
+    debugPrint('Save Error: $e');
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(e.toString())),
+    );
   }
+}
 
   Widget _buildHeader(BuildContext context, bool isDark) {
     return Container(

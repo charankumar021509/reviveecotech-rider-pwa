@@ -9,6 +9,7 @@ import 'package:reviveecotech_rider/screens/dashboard_screen.dart';
 import 'theme_controller.dart';
 import 'signup_screen.dart';
 import '../localization/app_localizations.dart';
+import '../widgets/responsive_layout.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -66,7 +67,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
           // 🏢 Content
           SafeArea(
-            child: SingleChildScrollView(
+            child: ResponsiveLayout(
+              child: SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
               padding: const EdgeInsets.symmetric(horizontal: 28),
               child: Column(
@@ -263,6 +265,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ],
               ),
             ),
+            ),
           ),
         ],
       ),
@@ -310,32 +313,78 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _login() async {
-    if (_emailController.text.trim().isEmpty || _passwordController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please enter credentials')));
-      return;
-    }
-    setState(() => _isLoading = true);
+  if (_emailController.text.trim().isEmpty ||
+      _passwordController.text.trim().isEmpty) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Please enter credentials')),
+    );
+    return;
+  }
+
+  setState(() => _isLoading = true);
+
+  try {
+    print("LOGIN ATTEMPT");
+    print("EMAIL: ${_emailController.text.trim()}");
+
+    final credential =
+        await FirebaseAuth.instance.signInWithEmailAndPassword(
+      email: _emailController.text.trim(),
+      password: _passwordController.text.trim(),
+    );
+
+    print("LOGIN SUCCESS UID: ${credential.user?.uid}");
+
+    // Web-safe notification update
     try {
-      final credential = await FirebaseAuth.instance.signInWithEmailAndPassword(
-        email: _emailController.text.trim(),
-        password: _passwordController.text.trim(),
-      );
       final token = await NotificationService.getToken();
+
       if (token != null) {
-        await FirebaseFirestore.instance.collection('agents').doc(credential.user!.uid).set(
-          {'fcmToken': token}, SetOptions(merge: true)
+        await FirebaseFirestore.instance
+            .collection('agents')
+            .doc(credential.user!.uid)
+            .set(
+          {'fcmToken': token},
+          SetOptions(merge: true),
         );
       }
-      if (!mounted) return;
-      Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const DashboardScreen()));
     } catch (e) {
-      String message = 'Login Failed';
-      if (e is FirebaseAuthException) message = e.message ?? 'Login Failed';
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message), backgroundColor: Colors.redAccent));
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
+      print("FCM ERROR (IGNORED): $e");
+    }
+
+    if (!mounted) return;
+
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const DashboardScreen(),
+      ),
+    );
+  } on FirebaseAuthException catch (e) {
+    print("AUTH ERROR CODE: ${e.code}");
+    print("AUTH ERROR MESSAGE: ${e.message}");
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(e.message ?? 'Login Failed'),
+        backgroundColor: Colors.redAccent,
+      ),
+    );
+  } catch (e) {
+    print("UNKNOWN LOGIN ERROR: $e");
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(e.toString()),
+        backgroundColor: Colors.redAccent,
+      ),
+    );
+  } finally {
+    if (mounted) {
+      setState(() => _isLoading = false);
     }
   }
+}
 
   void _loginWithGoogle() async {
     setState(() => _isLoading = true);

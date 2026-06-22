@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:flutter/foundation.dart';
 
 class AuthService {
 
@@ -64,123 +65,122 @@ class AuthService {
       return user;
 
     } on FirebaseAuthException catch (e) {
-
-      throw e.message ??
-          "Sign up failed";
-
+      print("--- FIREBASE SIGNUP ERROR ---");
+      print("e.code: ${e.code}");
+      print("e.message: ${e.message}");
+      print("Full exception context: $e");
+      print("-----------------------------");
+      rethrow;
     } catch (e) {
-
+      print("--- UNKNOWN SIGNUP ERROR ---");
       print(e);
-
-      throw e.toString();
+      print("----------------------------");
+      rethrow;
     }
   }
 
   // 🔐 LOGIN
-  Future<User?> login({
-    required String email,
-    required String password,
-  }) async {
+Future<User?> login({
+  required String email,
+  required String password,
+}) async {
+  try {
+    print("LOGIN ATTEMPT:");
+    print("EMAIL: $email");
 
-    try {
+    final credential =
+        await _auth.signInWithEmailAndPassword(
+      email: email.trim(),
+      password: password,
+    );
 
-      final credential =
-          await _auth
-              .signInWithEmailAndPassword(
+    final user = credential.user;
 
-        email: email,
-        password: password,
-      );
+    print("LOGIN SUCCESS UID: ${user?.uid}");
+    print("EMAIL VERIFIED: ${user?.emailVerified}");
 
-      final user =
-          credential.user;
+    return user;
 
-      // 🚫 Block login if email not verified
-      if (user != null &&
-          !user.emailVerified) {
+  } on FirebaseAuthException catch (e) {
 
-        await _auth.signOut();
+    print("FIREBASE LOGIN ERROR CODE: ${e.code}");
+    print("FIREBASE LOGIN ERROR MESSAGE: ${e.message}");
 
-        throw "Please verify your email before logging in.";
-      }
+    throw e.message ?? "Login failed";
 
-      return user;
+  } catch (e) {
 
-    } on FirebaseAuthException catch (e) {
+    print("UNKNOWN LOGIN ERROR: $e");
 
-      throw e.message ??
-          "Login failed";
-
-    } catch (e) {
-
-      throw e.toString();
-    }
+    throw e.toString();
   }
+}
+
+      
 
   // 🔐 GOOGLE SIGN IN
   Future<UserCredential?> signInWithGoogle() async {
 
     try {
+      if (kIsWeb) {
+        GoogleAuthProvider authProvider = GoogleAuthProvider();
+        UserCredential userCredential =
+            await FirebaseAuth.instance.signInWithPopup(authProvider);
 
-      final GoogleSignInAccount? googleUser =
-          await GoogleSignIn().signIn();
+        final user = userCredential.user;
 
-      if (googleUser == null) {
-        return null;
+        if (user != null) {
+          await FirebaseFirestore.instance
+              .collection('agents')
+              .doc(user.uid)
+              .set({
+            'name': user.displayName ?? '',
+            'email': user.email ?? '',
+            'uid': user.uid,
+            'phone': '',
+            'profileImage': '',
+            'role': 'rider',
+          }, SetOptions(merge: true));
+        }
+
+        return userCredential;
+      } else {
+        final GoogleSignInAccount? googleUser =
+            await GoogleSignIn().signIn();
+
+        if (googleUser == null) {
+          return null;
+        }
+
+        final GoogleSignInAuthentication googleAuth =
+            await googleUser.authentication;
+
+        final credential = GoogleAuthProvider.credential(
+          accessToken: googleAuth.accessToken,
+          idToken: googleAuth.idToken,
+        );
+
+        UserCredential userCredential =
+            await FirebaseAuth.instance.signInWithCredential(credential);
+
+        final user = userCredential.user;
+
+        if (user != null) {
+          await FirebaseFirestore.instance
+              .collection('agents')
+              .doc(user.uid)
+              .set({
+            'name': user.displayName ?? '',
+            'email': user.email ?? '',
+            'uid': user.uid,
+            'phone': '',
+            'profileImage': '',
+            'role': 'rider',
+          }, SetOptions(merge: true));
+        }
+
+        return userCredential;
       }
-
-      final GoogleSignInAuthentication
-          googleAuth =
-              await googleUser.authentication;
-
-      final credential =
-          GoogleAuthProvider.credential(
-
-        accessToken:
-            googleAuth.accessToken,
-
-        idToken:
-            googleAuth.idToken,
-      );
-
-      UserCredential userCredential =
-          await FirebaseAuth.instance
-              .signInWithCredential(
-                  credential);
-
-      final user =
-          userCredential.user;
-
-      if (user != null) {
-
-        await FirebaseFirestore.instance
-            .collection('agents')
-            .doc(user.uid)
-            .set({
-
-          'name':
-              user.displayName ?? '',
-
-          'email':
-              user.email ?? '',
-
-          'uid':
-              user.uid,
-
-          'phone': '',
-
-          'profileImage': '',
-
-          'role': 'rider',
-
-        },
-
-        SetOptions(
-          merge: true,
-        ));
-      }
-
-      return userCredential;
 
     } catch (e) {
 
@@ -196,8 +196,9 @@ class AuthService {
   Future<void> logout() async {
 
     try {
-
-      await GoogleSignIn().signOut();
+      if (!kIsWeb) {
+        await GoogleSignIn().signOut();
+      }
 
       await _auth.signOut();
 

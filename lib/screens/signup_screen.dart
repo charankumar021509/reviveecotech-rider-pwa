@@ -8,6 +8,7 @@ import 'theme_controller.dart';
 import '../localization/app_localizations.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import '../widgets/responsive_layout.dart';
 
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({super.key});
@@ -52,7 +53,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
           // 🏢 Content
           SafeArea(
-            child: SingleChildScrollView(
+            child: ResponsiveLayout(
+              child: SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
               padding: const EdgeInsets.symmetric(horizontal: 28),
               child: Column(
@@ -223,6 +225,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 ],
               ),
             ),
+            ),
           ),
         ],
       ),
@@ -294,7 +297,11 @@ class _SignUpScreenState extends State<SignUpScreen> {
       }
     } catch (e) {
       String message = 'Signup Failed';
-      if (e is FirebaseAuthException) message = e.message ?? 'Signup Failed';
+      if (e is FirebaseAuthException) {
+        message = e.message ?? 'Signup Failed';
+      } else {
+        message = 'Signup Failed: ${e.toString()}';
+      }
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message), backgroundColor: Colors.redAccent));
     } finally {
       if (mounted) setState(() => _isLoading = false);

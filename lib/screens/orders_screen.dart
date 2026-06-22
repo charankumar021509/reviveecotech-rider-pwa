@@ -684,22 +684,25 @@ class OrdersScreen extends StatelessWidget {
                             onTap:
                                 () async {
 
-                              await FirebaseFirestore
-                                  .instance
-                                  .collection(
-                                      'pickups')
-                                  .doc(
-                                      order.id)
-                                  .update({
-                                'status':
-                                    'Confirmed',
-                                'agentId':
-                                    currentUser!
-                                        .uid,
-                                'acceptedAt':
-                                    FieldValue
-                                        .serverTimestamp(),
-                              });
+                            final riderDoc = await FirebaseFirestore.instance
+    .collection('agents')
+    .doc(currentUser!.uid)
+    .get();
+
+final riderData = riderDoc.data();
+
+await FirebaseFirestore.instance
+    .collection('pickups')
+    .doc(order.id)
+    .update({
+  'status': 'Confirmed',
+  'agentId': currentUser.uid,
+  'acceptedAt': FieldValue.serverTimestamp(),
+
+  // Rider Details
+  'riderName': riderData?['name'] ?? '',
+  'riderPhone': riderData?['phone'] ?? '',
+});
 
                               ScaffoldMessenger.of(
                                       context)

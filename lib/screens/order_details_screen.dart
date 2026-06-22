@@ -45,11 +45,19 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
 
   /// ================= NAVIGATE =================
   Future<void> _openMap() async {
-    final Uri mapUri = Uri.parse(
-      'google.navigation:q=${widget.latitude},${widget.longitude}',
+
+  final url =
+      'https://www.google.com/maps/search/?api=1&query=${widget.latitude},${widget.longitude}';
+
+  final Uri uri = Uri.parse(url);
+
+  if (await canLaunchUrl(uri)) {
+    await launchUrl(
+      uri,
+      mode: LaunchMode.externalApplication,
     );
-    await launchUrl(mapUri, mode: LaunchMode.externalApplication);
   }
+}
 
   /// ================= CALL CUSTOMER =================
   Future<void> _callCustomer() async {
